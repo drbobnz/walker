@@ -10,7 +10,9 @@ class WalkerApp extends App.AppBase {
 	}
 
 	function onStop(state) {
-		// Store current step counts for later usage (e.g., resume later)
+		// Store current step and floor counts for later usage (e.g., resume later)
+		mainView.timerStop();
+		Application.Properties.setValue("af", mainView.consolidatedFloors);
 		Application.Properties.setValue("as", mainView.steps);
 		Application.Properties.setValue("ls", mainView.activityStepsAtPreviousLap);
 	}

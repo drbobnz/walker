@@ -26,7 +26,7 @@ Donations are welcome and appreciated, but not required. If you'd like to show y
 
 <a name="features"></a>
 ## Features
-A free data field for Garmin watches to provide stats for walking activities. Built to provide more data in a more compact format than is typically available on data fields designed for runners (where too much information becomes impossible to digest at speed). Focused on data relevant to casual walking scenarios where step count, distance, pace and calorie burn are the predominant concerns rather than hiking where bearing, ascent and altitude etc. are more relevant. Currently displays:
+A free data field for Garmin watches to provide stats for walking activities. Built to provide more data in a more compact format than is typically available on data fields designed for runners (where too much information becomes impossible to digest at speed). Focused on data relevant to casual walking scenarios where step count, distance, pace and floors climbed are the predominant concerns rather than hiking where bearing, ascent and altitude etc. are more relevant. Currently displays:
 
 - Clock time
 - Average pace or speed for the current activity (controlled by settings)
@@ -37,11 +37,13 @@ A free data field for Garmin watches to provide stats for walking activities. Bu
 - Current heart rate zone and heart icon coloured by zone (if enabled in settings - disabled by default)
 - Steps for the current activity
 - Steps for today
-- Calories for current activity
-- Calories for today
+- Floors climbed during the current activity
+- Total floors climbed today (daily totals are red on both backgrounds)
 - Battery charge level with colour changing battery icon
 - Progress bar showing progress towards step goal (if step goal is set)
 - Black or white background (via app setting or watch setting)
+
+Floor values display `--` when unavailable. Activity floors use daily-counter differences while the timer runs, excluding pauses and retaining totals for resume later. If a start/stop boundary has no floor reading, the activity total remains unavailable until reset. Garmin continues recording its normal calorie data.
 
 *Note: 10, 30 and 60 second modes disabled on some older devices due to memory constraints*
 
@@ -179,9 +181,9 @@ Please use [this link](https://apps.garmin.com/en-US/apps/6cfd1ea6-e841-4c6a-98d
 - epix 2 / 2 Pro 42mm / 2 Pro 47mm / 2 Pro 51mm
 - Enduro 1 / 3
 - fenix 5 / 5 Plus / 5S / 5X / 5X Plus / 6 / 6 Pro / 6S / 6S Pro / 6X Pro / 7 / 7 Pro / 7S / 7S Pro / 7X / 7X Pro / Chronos / 8 / 8 Solar
-- Forerunner 165 / 165 Music / 245 / 245 Music / 255 / 255S / 255 Music / 255S Music / 265 / 265S / 630 / 645 / 645 Music / 935 / 945 / 945LTE / 955 / 965
+- Forerunner 165 / 165 Music / 245 / 245 Music / 255 / 255S / 255 Music / 255S Music / 265 / 265S / 570 / 570S / 630 / 645 / 645 Music / 935 / 945 / 945LTE / 955 / 965 / 970
 - MARQ Adventurer / Athlete / Aviator / Captain / Commander / Driver / Expedition / Golfer / 2
-- Venu / 2 / 2S / 2 Plus / 3 / 3S / Square / Square 2 / Square 2 Music
+- Venu / 2 / 2S / 2 Plus / 3 / 3S / 4 / 4 S / Square / Square 2 / Square 2 Music
 - vivoactive 3 / 3 Music / 3 Music LTE / 4 / 4S / 5
 
 *Note: Only tested in on a real epix 2, fenix 5X and Forerunner 235 in the field, all other watches tested only in the SDK device simulator.*
@@ -246,6 +248,8 @@ Code and ideas borrowed from [RunnersField by kpaumann](https://github.com/kopa/
 
 <a name="changelog"></a>
 ## Changelog
+- 1.7.2
+	- Add support for Venu 4 / 4S / 570 / 570S / 970
 - 1.7.1
     - Fix crash on pause/resume
 		- Fix missing FIT contribution fields

@@ -9,12 +9,12 @@
             <color>FFFFFF</color>
         </palette>
 	</bitmap>
-	<bitmap id="ic" filename="calories.png" dithering="none">
+	<bitmap id="ix" filename="../../resources/icons/floors.svg" dithering="none">
 		<palette disableTransparency="false">
             <color>000000</color>
         </palette>
 	</bitmap>
-	<bitmap id="icd" filename="calories.png" dithering="none">
+	<bitmap id="ixd" filename="../../resources/icons/floors.svg" dithering="none">
 		<palette disableTransparency="false">
             <color>FFFFFF</color>
         </palette>

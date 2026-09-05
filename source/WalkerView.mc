@@ -21,7 +21,7 @@ class WalkerView extends Ui.DataField {
 	var darkModeFromSetting = false;
 	
 	var stepsIcon;
-	var caloriesIcon;
+	var floorsIcon;
 	
 	var batteryIconColour;
 	var batteryTextColour;
@@ -59,8 +59,11 @@ class WalkerView extends Ui.DataField {
 	var paceOrSpeed;
 	var time;
 	var daySteps;
-	var calories;
-	var dayCalories;
+	var floors;
+	var dayFloors;
+	var consolidatedFloors = 0;
+	var previousDayFloors;
+	var floorDay;
 	var stepGoalProgress;
 	
 	// FIT contributor fields
@@ -93,6 +96,8 @@ class WalkerView extends Ui.DataField {
 			if (lapSteps == null) { lapSteps = 0; }
 			// Consolidate the previously stored steps, otherwise we will lose them when steps are next calculated
 			consolidatedSteps = steps;
+			consolidatedFloors = Application.Properties.getValue("af");
+			if (consolidatedFloors == null) { consolidatedFloors = -1; }
 		}
 		
 		var stepsUnits = Ui.loadResource(Rez.Strings.stepsUnits);
@@ -188,18 +193,54 @@ class WalkerView extends Ui.DataField {
 		steps = 0;
 		lapSteps = 0;
 		timerActive = false;
+		consolidatedFloors = 0;
+		previousDayFloors = null;
+		floorDay = null;
+		updateFloors(ActivityMonitor.getInfo(), Time.today().value());
+		Application.Properties.setValue("af", 0);
 	}
 	
 	function timerStart() {
-		stepsWhenTimerBecameActive = ActivityMonitor.getInfo().steps;
+		if (timerActive) { return; }
+		var monitorInfo = ActivityMonitor.getInfo();
+		stepsWhenTimerBecameActive = monitorInfo.steps;
+		updateFloors(monitorInfo, Time.today().value());
+		previousDayFloors = dayFloors;
+		if (dayFloors == null) { consolidatedFloors = -1; }
 		timerActive = true;
 	}
 	
 	function timerStop() {
+		if (!timerActive) { return; }
+		updateFloors(ActivityMonitor.getInfo(), Time.today().value());
+		// A missing boundary sample cannot exclude floors climbed while paused.
+		if (dayFloors == null) { consolidatedFloors = -1; }
 		consolidatedSteps = steps;
 		timerActive = false;
 	}
 	
+	// Accumulate daily-counter differences only while the activity timer is running.
+	// -1 persists an unknown activity total; null readings are never shown as zero.
+	function updateFloors(monitorInfo, today) {
+		dayFloors = monitorInfo has :floorsClimbed ? monitorInfo.floorsClimbed : null;
+		if (dayFloors != null && dayFloors < 0) { dayFloors = null; }
+		if (timerActive && dayFloors != null && consolidatedFloors >= 0) {
+			if (previousDayFloors == null) {
+				consolidatedFloors = -1;
+			} else {
+				// On a new day (or a counter decrease), count from zero, not yesterday.
+				var delta = today != floorDay || dayFloors < previousDayFloors
+					? dayFloors : dayFloors - previousDayFloors;
+				consolidatedFloors += delta;
+			}
+		}
+		if (dayFloors != null) {
+			previousDayFloors = dayFloors;
+			floorDay = today;
+		}
+		floors = dayFloors != null && consolidatedFloors >= 0 ? consolidatedFloors : null;
+	}
+
 	function compute(info) {
 		
 		var activityMonitorInfo = ActivityMonitor.getInfo();
@@ -294,10 +335,8 @@ class WalkerView extends Ui.DataField {
 				: daySteps / activityMonitorInfo.stepGoal.toFloat()
 			: 0;
 		
-		// Calories
-		calories = info.calories;
-		dayCalories = activityMonitorInfo.calories;
-		
+		updateFloors(activityMonitorInfo, Time.today().value());
+
 		// Add step data to the circular queue
 		if (time != null && time > 0 && info.elapsedDistance != null && info.elapsedDistance > 0 && steps != null && steps > 0) {
 			stepData.add([time, info.elapsedDistance, steps]);
@@ -417,8 +456,8 @@ class WalkerView extends Ui.DataField {
 		timeText = "8:88:88";
 		steps = 88888;
 		daySteps = 88888;
-		calories = 88888;
-		dayCalories = 88888;
+		floors = 888;
+		dayFloors = 888;
 		stepGoalProgress = 0.75;
 		shrinkMiddleText = true;
 		*/
@@ -432,8 +471,8 @@ class WalkerView extends Ui.DataField {
 		timeText = "23:31";
 		steps = 2331;
 		daySteps = 7490;
-		calories = 135;
-		dayCalories = 1742;
+		floors = 3;
+		dayFloors = 12;
 		stepGoalProgress = 0.75;
 		*/
 		
@@ -441,7 +480,7 @@ class WalkerView extends Ui.DataField {
 		if (previousDarkMode != darkMode) {
 			previousDarkMode = darkMode;
 			stepsIcon = Ui.loadResource(darkMode ? Rez.Drawables.isd : Rez.Drawables.is);
-			caloriesIcon = Ui.loadResource(darkMode ? Rez.Drawables.icd : Rez.Drawables.ic);
+			floorsIcon = Ui.loadResource(darkMode ? Rez.Drawables.ixd : Rez.Drawables.ix);
 		}
 		
 		// Render background
@@ -551,21 +590,21 @@ class WalkerView extends Ui.DataField {
 		dc.drawText(halfWidth - layout[6] /* centerOffsetX */, layout[19] /* bottomRowUpperTextY */, layout[33] /* bottomRowFont */,
 			(steps == null ? 0 : steps).format("%d"), Gfx.TEXT_JUSTIFY_RIGHT | Gfx.TEXT_JUSTIFY_VCENTER);
 		
-		// Render calories
-		dc.drawBitmap(dc.getWidth() - layout[21] /* bottomRowIconX */ - caloriesIcon.getWidth(), layout[22] /* bottomRowIconY */, caloriesIcon);
+		// Render activity floors
+		dc.drawBitmap(dc.getWidth() - layout[21] /* bottomRowIconX */ - floorsIcon.getWidth(), layout[22] /* bottomRowIconY */, floorsIcon);
 		dc.drawText(halfWidth + layout[6] /* centerOffsetX */, layout[19] /* bottomRowUpperTextY */, layout[33] /* bottomRowFont */,
-			(calories == null ? 0 : calories).format("%d"), Gfx.TEXT_JUSTIFY_LEFT | Gfx.TEXT_JUSTIFY_VCENTER);
+			floors == null ? "--" : floors.format("%d"), Gfx.TEXT_JUSTIFY_LEFT | Gfx.TEXT_JUSTIFY_VCENTER);
 		
-		// Set grey colour for day counts
-		dc.setColor(layout[35] /* eightColourPalette */ ? Gfx.COLOR_DK_BLUE : Gfx.COLOR_DK_GRAY, Gfx.COLOR_TRANSPARENT);
+		// Keep both daily totals red on either background.
+		dc.setColor(Gfx.COLOR_RED, Gfx.COLOR_TRANSPARENT);
 		
 		// Render day steps
 		dc.drawText(halfWidth - layout[6] /* centerOffsetX */, layout[20] /* bottomRowLowerTextY */, layout[33] /* bottomRowFont */,
 			(daySteps == null ? 0 : daySteps).format("%d"), Gfx.TEXT_JUSTIFY_RIGHT | Gfx.TEXT_JUSTIFY_VCENTER);
 		
-		// Render day calories
+		// Render day floors
 		dc.drawText(halfWidth + layout[6] /* centerOffsetX */, layout[20] /* bottomRowLowerTextY */, layout[33] /* bottomRowFont */,
-			(dayCalories == null ? 0 : dayCalories).format("%d"), Gfx.TEXT_JUSTIFY_LEFT | Gfx.TEXT_JUSTIFY_VCENTER);
+			dayFloors == null ? "--" : dayFloors.format("%d"), Gfx.TEXT_JUSTIFY_LEFT | Gfx.TEXT_JUSTIFY_VCENTER);
 		
 		// Render battery
 		dc.setColor(batteryIconColour, Gfx.COLOR_TRANSPARENT);
