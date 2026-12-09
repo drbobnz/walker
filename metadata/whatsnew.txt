@@ -1,0 +1,92 @@
+Need help setting up Walker on your watch? See https://walker.wwarby.com/#installation
+
+1.9.0
+    - Added support for 30 new Garmin watch models including fēnix 9, fēnix 9 Pro, fēnix 8 Pro, Forerunner 70, 170, 570, and 970, Venu 4, Venu X1, vívoactive 6, Enduro 4, Instinct 3 AMOLED, MARQ (Gen 3), D2 Mach 2, Approach S50 and S72, and Descent Mk3 and G2
+    - Added a Units setting to choose Watch setting, Kilometres (km), or Miles (mi) directly in app settings
+    - Fixed a crash affecting watches set to Thai and improved Thai translations
+    - Fixed a crash that could occur when recording a lap
+    - Improved text sizing and screen margins on Forerunner 165 and during walks over 1 hour on high-resolution watches
+
+1.8.0
+    - Fix potential crashes when displaying steps, goals, or calories
+    - Fix potential crashes when saving activities
+    - Removed support for very old watch models to allow for new features
+    - Improved Indonesian translations
+
+1.7.1
+    - Fix crash on pause/resume
+    - Fix missing FIT contribution fields
+
+1.7.0
+    - Add support for new devices
+    - Prevent crash when unable to write FIT contributions
+    - Removed support for really old devices
+
+1.6.1
+    - Fix a bug introduced by changes in 1.6.0
+
+1.6.0
+    - Add support for new devices, update translations
+
+1.5.1
+    - Add translation capability for speed / pace units with Hebrew translation included
+
+1.5.0
+    - Add support for D2 Mach 1, Forerunner 55, 255, 255S and 955
+    - Internal work to lock code for older lower memory devices such as Forerunner 235, enabling future new feature development for newer devices
+    - Fix a longstanding bug where steps would go screwy after using "resume later" on an activity
+    - Fix Hungarian and Hebrew translations (thanks flocsy)
+    - Use camelCase English names for custom FIT contribution field names
+
+1.4.0
+    - Add support for new devices
+
+1.3.1
+    - Add support for new devices, update Chinese translation (thanks Chuanyi)
+
+1.3.0
+    - Add support for Venu 2 and Venu 2S
+
+1.2.0
+    - Add support for new devices
+    - Update Polish translation
+
+1.1.1
+    - Fix bug with reducing font size on walks over 1 hour
+
+1.1.0
+    - Setting for black background
+    - Memory optimisation
+
+1.0.8
+    - Fix calculation bug when speed display mode was selected in combination with miles units
+
+1.0.7
+    - Black battery percentage text colour when battery is yellow (10-20%)
+
+1.0.6
+    - Add "English" as a language in addition to it being the "Default" language
+
+1.0.5
+    - Removed "BETA" from the app name
+
+1.0.4
+    - Fixed where I accidentally left screenshot hard-coded values in the build
+
+1.0.3
+    - Increase font sizes for Forerunner 230, 235, 630 and 735XT
+
+1.0.2
+    - Fix calculation bug when speed display mode was selected
+
+1.0.1
+    - Add Arabic, Hebrew and Thai language translations
+
+1.0.0
+    - Add FIT contributions for average steps per km/mile/hour
+    - Smaller heart icon when HRZ is disabled
+    - Show + or - if HR is outside HR zones
+    - Memory optimisation
+    - Add language support for all remaining languages supported by Garmin
+
+For earlier 0.x release history, see https://walker.wwarby.com/#changelog

@@ -1,15 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
 <strings>
 	<string id="appName">Walk and Floors</string>
 	<string id="steps">خطوات</string>
 	<string id="stepsUnits">خطوات</string>
-	<string id="pace">سرعة</string>
+	<string id="pace">الوتيرة</string>
 	<string id="speed">السرعة</string>
 	<string id="timer">عداد</string>
 	<string id="paceOrSpeedModeTitle">السرعة / وضع السرعة</string>
 	<string id="heartRateModeTitle">وضع معدل ضربات القلب</string>
 	<string id="showHeartRateZoneTitle">إظهار منطقة معدل ضربات القلب</string>
 	<string id="showSpeedInsteadOfPace">استخدم السرعة</string>
-	<string id="darkMode">أسود</string>
+	<string id="darkMode">استخدام خلفية سوداء</string>
+	<string id="unitsModeTitle">الوحدات</string>
+	<string id="unitsAuto">إعداد الساعة</string>
+	<string id="unitsMetric">كيلومترات (km)</string>
+	<string id="unitsStatute">أميال (mi)</string>
 	<string id="modeInstant">حالي</string>
 	<string id="mode5Seconds">متوسط ​​5 ثوان</string>
 	<string id="mode10Seconds">متوسط ​​10 ثوان</string>

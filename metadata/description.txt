@@ -1,0 +1,38 @@
+Walker is a free, open-source data field for Garmin watches designed specifically for casual walking—packing step count, distance, pace, heart rate, and calories into one clean, easy-to-read screen.
+
+Displays:
+- Clock time (12h or 24h)
+- Average pace or speed for the current activity
+- Total distance for the current activity (km or miles)
+- Current pace or speed (instant or rolling 5 / 10 / 30 / 60 second average)
+- Total activity timer
+- Heart rate (instant or rolling 5 / 10 / 30 / 60 second average)
+- Optional colour-coded heart rate zone indicator (enable in settings)
+- Steps for the current activity and for today
+- Calories for the current activity and for today
+- Step goal progress bar (when a daily step goal is set)
+- Battery charge level with colour-changing icon
+- Black or white background (follows watch settings, or force dark mode in app settings)
+- Distance & pace units (follows watch settings, or override to km / miles in app settings)
+
+Walker also records total steps, lap steps, and average steps per km/mile/hour in your Garmin Connect activity summary, and automatically follows your watch's units, clock mode, and background settings.
+
+Donations to https://paypal.me/wwarby are welcome and appreciated, but never required.
+
+Installation & Setup Guide (with model-specific steps):
+https://walker.wwarby.com/#installation
+
+FAQ:
+https://walker.wwarby.com/#faq
+
+Feedback, feature ideas, and translation improvements are always welcome!
+
+Featured on Best Garmin Apps:
+https://bestgarminapps.com/apps/walker/
+
+Source (MIT License):
+https://github.com/wwarby/walker
+
+Credits:
+- Inspired by RunnersField by kpaumann and steps2fit by rgergely.
+- Icons by Freepik (https://www.flaticon.com/authors/freepik) and Those Icons (https://www.flaticon.com/authors/those-icons).

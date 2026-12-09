@@ -10,16 +10,32 @@ class WalkerApp extends App.AppBase {
 	}
 
 	function onStop(state) {
-		// Store current step and floor counts for later usage (e.g., resume later)
-		mainView.timerStop();
-		Application.Properties.setValue("af", mainView.consolidatedFloors);
-		Application.Properties.setValue("as", mainView.steps);
-		Application.Properties.setValue("ls", mainView.activityStepsAtPreviousLap);
+		if (mainView != null) {
+			try {
+				mainView.timerStop();
+				if (Application has :Properties) {
+					Application.Properties.setValue("af", mainView.consolidatedFloors);
+					Application.Properties.setValue("as", mainView.steps);
+					Application.Properties.setValue("ls", mainView.activityStepsAtPreviousLap);
+				} else {
+					var app = App.getApp();
+					if (app != null) {
+						app.setProperty("af", mainView.consolidatedFloors);
+						app.setProperty("as", mainView.steps);
+						app.setProperty("ls", mainView.activityStepsAtPreviousLap);
+					}
+				}
+			} catch (e) {
+				// ignore
+			}
+		}
 	}
 	
 	function onSettingsChanged() {
-		mainView.readSettings();
-		Ui.requestUpdate();
+		if (mainView != null) {
+			mainView.readSettings();
+			Ui.requestUpdate();
+		}
 	}
 	
 	function getInitialView() {

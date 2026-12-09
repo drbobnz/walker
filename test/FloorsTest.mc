@@ -14,6 +14,7 @@ import Toybox.Application;
 	function updateFloors(info, day) {
 		WalkerView.updateFloors(new FloorSample(sample), today);
 	}
+	function readMissingMonitor() { WalkerView.updateFloors(null, today); }
 	function tick(value) {
 		sample = value;
 		updateFloors(null, today);
@@ -112,4 +113,13 @@ import Toybox.Application;
 	resumed.onTimerReset();
 	Test.assertEqual(Application.Properties.getValue("af"), 0);
 	return true;
+}
+
+// Directly exercise the real floor reader when ActivityMonitor returns nothing.
+(:test) function floorMissingMonitor(logger) {
+    var view = new FloorTestView();
+    view.readMissingMonitor();
+    Test.assert(view.dayFloors == null);
+    Test.assert(view.floors == null);
+    return true;
 }

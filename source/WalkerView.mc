@@ -45,13 +45,14 @@ class WalkerView extends Ui.DataField {
 	var timerActive = false;
 	
 	var kmOrMileInMetersDistance;
+	var fitKmOrMileInMetersDistance = 1000.0f;
 	var kmOrMileInKmPace;
 	var averagePaceOrSpeedUnitsLabel;
 	var distanceUnitsLabel;
 	
 	// Calculated values that change on every call to compute()
-	var steps;
-	var lapSteps;
+	var steps = 0;
+	var lapSteps = 0;
 	var averagePaceOrSpeed;
 	var distance;
 	var heartRate;
@@ -90,25 +91,69 @@ class WalkerView extends Ui.DataField {
 		
 		// If the activity has restarted after "resume later", load previously stored steps values
 		if (info != null && info.elapsedTime > 0) {
-			steps = Application.Properties.getValue("as");
-			activityStepsAtPreviousLap = Application.Properties.getValue("ls");
+			steps = getPropertySafe("as");
+			activityStepsAtPreviousLap = getPropertySafe("ls");
 			if (steps == null) { steps = 0; }
 			if (lapSteps == null) { lapSteps = 0; }
+			if (activityStepsAtPreviousLap == null) { activityStepsAtPreviousLap = 0; }
 			// Consolidate the previously stored steps, otherwise we will lose them when steps are next calculated
 			consolidatedSteps = steps;
-			consolidatedFloors = Application.Properties.getValue("af");
+			consolidatedFloors = getPropertySafe("af");
 			if (consolidatedFloors == null) { consolidatedFloors = -1; }
 		}
 		
 		var stepsUnits = Ui.loadResource(Rez.Strings.stepsUnits);
 		
 		// Create FIT contributor fields
-		stepsActivityField = createField("steps", 0, Fit.DATA_TYPE_UINT32, { :mesgType => Fit.MESG_TYPE_SESSION, :units => stepsUnits });
-		stepsLapField = createField("steps", 1, Fit.DATA_TYPE_UINT32, { :mesgType => Fit.MESG_TYPE_LAP, :units => stepsUnits });
+		try {
+			stepsActivityField = createField("steps", 0, Fit.DATA_TYPE_UINT32, { :mesgType => Fit.MESG_TYPE_SESSION, :units => stepsUnits });
+		} catch (e) {
+			stepsActivityField = null;
+		}
+		try {
+			stepsLapField = createField("steps", 1, Fit.DATA_TYPE_UINT32, { :mesgType => Fit.MESG_TYPE_LAP, :units => stepsUnits });
+		} catch (e) {
+			stepsLapField = null;
+		}
 
 		// Set initial steps FIT contributions to zero
-		stepsActivityField.setData(0);
-		stepsLapField.setData(0);
+		if (stepsActivityField != null) { stepsActivityField.setData(0); }
+		if (stepsLapField != null) { stepsLapField.setData(0); }
+
+		// Create the rest of the FIT fields
+		var deviceSettings = System.getDeviceSettings();
+		var unitsMode = getPropertySafe("u");
+		var useMetricDistance = unitsMode == 1 ? true : (unitsMode == 2 ? false : deviceSettings.distanceUnits == System.UNIT_METRIC);
+		fitKmOrMileInMetersDistance = useMetricDistance ? 1000.0f : 1609.34f;
+		try {
+			stepsPerKmOrMileField = createField(
+				useMetricDistance ? "stepsPerKm" : "stepsPerMile",
+				useMetricDistance ? 2 : 3,	Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_RECORD, :units => stepsUnits });
+		} catch (e) {
+			stepsPerKmOrMileField = null;
+		}
+		try {
+			stepsPerHourField = createField("stepsPerHour", 4, Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_RECORD, :units => stepsUnits });
+		} catch (e) {
+			stepsPerHourField = null;
+		}
+		try {
+			averageStepsPerKmOrMileField = createField(
+				useMetricDistance ? "avgStepsPerKm" : "avgStepsPerMile",
+				useMetricDistance ? 5 : 6, Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_SESSION, :units => stepsUnits });
+		} catch (e) {
+			averageStepsPerKmOrMileField = null;
+		}
+		try {
+			averageStepsPerHourField = createField("avgStepsPerHour", 7, Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_SESSION, :units => stepsUnits });
+		} catch (e) {
+			averageStepsPerHourField = null;
+		}
+
+		if (stepsPerKmOrMileField != null) { stepsPerKmOrMileField.setData(0); }
+		if (stepsPerHourField != null) { stepsPerHourField.setData(0); }
+		if (averageStepsPerKmOrMileField != null) { averageStepsPerKmOrMileField.setData(0); }
+		if (averageStepsPerHourField != null) { averageStepsPerHourField.setData(0); }
 	}
 	
 	// Called on initialization and when settings change (from a hook in WalkerApp.mc)
@@ -120,62 +165,35 @@ class WalkerView extends Ui.DataField {
 		is24Hour = deviceSettings.is24Hour;
 		
 		// Dark mode
-		darkModeFromSetting = Application.Properties.getValue("d") == true;
+		darkModeFromSetting = getPropertySafe("d") == true;
 		
 		// Speed / pace mode 
-		paceOrSpeedMode = Application.Properties.getValue("pm");
+		paceOrSpeedMode = getPropertySafe("pm");
+		if (paceOrSpeedMode == null) { paceOrSpeedMode = 0; }
 		if (paceOrSpeedMode > 0) {
 			paceOrSpeedData = new DataQueue(paceOrSpeedMode, true);
 		} else {
 			paceOrSpeedData = null;
 		}
 		
-		heartRateMode = Application.Properties.getValue("hm");
+		heartRateMode = getPropertySafe("hm");
+		if (heartRateMode == null) { heartRateMode = 0; }
 		if (heartRateMode > 0) {
 			heartRateData = new DataQueue(heartRateMode, true);
 		} else {
 			heartRateData = null;
 		}
 		
-		showHeartRateZone = Application.Properties.getValue("z");
-		showSpeedInsteadOfPace = Application.Properties.getValue("s");
+		showHeartRateZone = getPropertySafe("z") == true;
+		showSpeedInsteadOfPace = getPropertySafe("s") == true;
 		
-		kmOrMileInMetersDistance = deviceSettings.distanceUnits == System.UNIT_METRIC ? 1000.0f : 1609.34f;
-		kmOrMileInKmPace = deviceSettings.paceUnits == System.UNIT_METRIC ? 1.0f : 1.60934f;
-		distanceUnitsLabel = Ui.loadResource(deviceSettings.distanceUnits == System.UNIT_METRIC ? Rez.Strings.km : Rez.Strings.mi);
-		averagePaceOrSpeedUnitsLabel = "/" + Ui.loadResource(showSpeedInsteadOfPace ? Rez.Strings.h : deviceSettings.paceUnits == System.UNIT_METRIC ? Rez.Strings.km : Rez.Strings.mi);
-		
-		// Short circuit if we have already created our FIT contributor fields and the distance unit setting hasn't changed
-		if (deviceSettings.distanceUnits == previousDistanceUnits) { return; }
-		
-		// Create FIT contributor fields
-		
-		try {
-			var stepsUnits = Ui.loadResource(Rez.Strings.stepsUnits);
-			
-			stepsPerKmOrMileField = createField(
-				deviceSettings.distanceUnits == System.UNIT_METRIC ? "stepsPerKm" : "stepsPerMile",
-				deviceSettings.distanceUnits == System.UNIT_METRIC ? 2 : 3,	Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_RECORD, :units => stepsUnits });
-			
-			stepsPerHourField = createField("stepsPerHour", 4, Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_RECORD, :units => stepsUnits });
-
-			averageStepsPerKmOrMileField = createField(
-				deviceSettings.distanceUnits == System.UNIT_METRIC ? "avgStepsPerKm" : "avgStepsPerMile",
-				deviceSettings.distanceUnits == System.UNIT_METRIC ? 5 : 6, Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_SESSION, :units => stepsUnits });
-			
-			averageStepsPerHourField = createField("avgStepsPerHour", 7, Fit.DATA_TYPE_FLOAT, { :mesgType => Fit.MESG_TYPE_SESSION, :units => stepsUnits });
-
-			// Set initial steps FIT contributions to zero
-			stepsPerKmOrMileField.setData(0);
-			stepsPerHourField.setData(0);
-			averageStepsPerKmOrMileField.setData(0);
-			averageStepsPerHourField.setData(0);
-		} catch(e) {
-			System.println("Unable to create and initialise FIT data fields: " + e.getErrorMessage());
-			e.printStackTrace();
-		}
-		
-		previousDistanceUnits = deviceSettings.distanceUnits;
+		var unitsMode = getPropertySafe("u");
+		var useMetricDistance = unitsMode == 1 ? true : (unitsMode == 2 ? false : deviceSettings.distanceUnits == System.UNIT_METRIC);
+		var useMetricPace = unitsMode == 1 ? true : (unitsMode == 2 ? false : deviceSettings.paceUnits == System.UNIT_METRIC);
+		kmOrMileInMetersDistance = useMetricDistance ? 1000.0f : 1609.34f;
+		kmOrMileInKmPace = useMetricPace ? 1.0f : 1.60934f;
+		distanceUnitsLabel = Ui.loadResource(useMetricDistance ? Rez.Strings.km : Rez.Strings.mi);
+		averagePaceOrSpeedUnitsLabel = "/" + Ui.loadResource(showSpeedInsteadOfPace ? Rez.Strings.h : useMetricPace ? Rez.Strings.km : Rez.Strings.mi);
 	}
 	
 	// Handle activity timer events
@@ -183,7 +201,17 @@ class WalkerView extends Ui.DataField {
 	function onTimerResume() { timerStart(); }
 	function onTimerStop() { timerStop(); }
 	function onTimerPause() { timerStop(); }
-	function onTimerLap() { activityStepsAtPreviousLap = steps; }
+	function onTimerLap() {
+		activityStepsAtPreviousLap = steps != null ? steps : 0;
+		lapSteps = 0;
+		try {
+			if (stepsLapField != null) {
+				stepsLapField.setData(0);
+			}
+		} catch (e) {
+			// ignore
+		}
+	}
 	
 	function onTimerReset() {
 		consolidatedSteps = 0;
@@ -197,13 +225,14 @@ class WalkerView extends Ui.DataField {
 		previousDayFloors = null;
 		floorDay = null;
 		updateFloors(ActivityMonitor.getInfo(), Time.today().value());
-		Application.Properties.setValue("af", 0);
+		setPropertySafe("af", 0);
 	}
 	
 	function timerStart() {
 		if (timerActive) { return; }
 		var monitorInfo = ActivityMonitor.getInfo();
-		stepsWhenTimerBecameActive = monitorInfo.steps;
+		var rawSteps = monitorInfo != null ? monitorInfo.steps : null;
+		stepsWhenTimerBecameActive = rawSteps != null ? rawSteps : 0;
 		updateFloors(monitorInfo, Time.today().value());
 		previousDayFloors = dayFloors;
 		if (dayFloors == null) { consolidatedFloors = -1; }
@@ -215,14 +244,14 @@ class WalkerView extends Ui.DataField {
 		updateFloors(ActivityMonitor.getInfo(), Time.today().value());
 		// A missing boundary sample cannot exclude floors climbed while paused.
 		if (dayFloors == null) { consolidatedFloors = -1; }
-		consolidatedSteps = steps;
+		consolidatedSteps = steps != null ? steps : 0;
 		timerActive = false;
 	}
 	
 	// Accumulate daily-counter differences only while the activity timer is running.
 	// -1 persists an unknown activity total; null readings are never shown as zero.
 	function updateFloors(monitorInfo, today) {
-		dayFloors = monitorInfo has :floorsClimbed ? monitorInfo.floorsClimbed : null;
+		dayFloors = monitorInfo != null && (monitorInfo has :floorsClimbed) ? monitorInfo.floorsClimbed : null;
 		if (dayFloors != null && dayFloors < 0) { dayFloors = null; }
 		if (timerActive && dayFloors != null && consolidatedFloors >= 0) {
 			if (previousDayFloors == null) {
@@ -308,7 +337,8 @@ class WalkerView extends Ui.DataField {
 		time = info.timerTime;
 		
 		// Day steps
-		daySteps = activityMonitorInfo.steps;
+		var rawSteps = activityMonitorInfo != null ? activityMonitorInfo.steps : null;
+		daySteps = rawSteps != null ? rawSteps : 0;
 		if (previousDaySteps > 0 && daySteps < previousDaySteps) {
 			// Uh-oh, the daily step count has reduced - out for a midnight stroll are we?
 			stepsWhenTimerBecameActive -= previousDaySteps;
@@ -318,21 +348,28 @@ class WalkerView extends Ui.DataField {
 		// Steps
 		if (timerActive) {
 			steps = consolidatedSteps + daySteps - stepsWhenTimerBecameActive;
+			if (steps < 0) { steps = 0; }
+			if (activityStepsAtPreviousLap == null) { activityStepsAtPreviousLap = 0; }
 			lapSteps = steps - activityStepsAtPreviousLap;
+			if (lapSteps < 0) { lapSteps = 0; }
 			
 			// Update step FIT contributions
 			try {
-				stepsActivityField.setData(steps);
-				stepsLapField.setData(lapSteps);
+				if (stepsActivityField != null) {
+					stepsActivityField.setData(steps);
+				}
+				if (stepsLapField != null) {
+					stepsLapField.setData(lapSteps);
+				}
 			} catch (e) {
-				System.println("Unable to set FIT data with steps value " + steps + " and lap steps value " + lapSteps + ": " + e.getErrorMessage());
-				e.printStackTrace();
+				System.println("Unable to set FIT data: " + e.getErrorMessage());
 			}
 		}
-		stepGoalProgress = activityMonitorInfo.stepGoal != null && activityMonitorInfo.stepGoal > 0
-			? daySteps > activityMonitorInfo.stepGoal
+		var stepGoal = activityMonitorInfo != null ? activityMonitorInfo.stepGoal : null;
+		stepGoalProgress = stepGoal != null && stepGoal > 0
+			? daySteps > stepGoal
 				? 1
-				: daySteps / activityMonitorInfo.stepGoal.toFloat()
+				: daySteps / stepGoal.toFloat()
 			: 0;
 		
 		updateFloors(activityMonitorInfo, Time.today().value());
@@ -358,18 +395,26 @@ class WalkerView extends Ui.DataField {
 			var distance = newestStepData[1] - oldestStepData[1];
 			var steps = newestStepData[2] - oldestStepData[2];
 			if (milliseconds > 0 && distance > 0 && steps > 0) {
-				stepsPerKmOrMileField.setData((steps / distance) * (kmOrMileInMetersDistance / 1000.0) * 1000.0);
-				stepsPerHourField.setData((steps / (milliseconds.toFloat())) * 3600000.0);
+				if (stepsPerKmOrMileField != null) {
+					stepsPerKmOrMileField.setData((steps / distance) * (fitKmOrMileInMetersDistance / 1000.0) * 1000.0);
+				}
+				if (stepsPerHourField != null) {
+					stepsPerHourField.setData((steps / (milliseconds.toFloat())) * 3600000.0);
+				}
 			}
 		}
 		
 		// Update activity average FIT contributions
 		if (steps != null && steps > 0) {
 			if (info.elapsedDistance != null && info.elapsedDistance > 0) {
-				averageStepsPerKmOrMileField.setData((steps / info.elapsedDistance) * (kmOrMileInMetersDistance / 1000.0) * 1000.0);
+				if (averageStepsPerKmOrMileField != null) {
+					averageStepsPerKmOrMileField.setData((steps / info.elapsedDistance) * (fitKmOrMileInMetersDistance / 1000.0) * 1000.0);
+				}
 			}
 			if (time != null && time > 0) {
-				averageStepsPerHourField.setData((steps / (time.toFloat())) * 3600000.0);
+				if (averageStepsPerHourField != null) {
+					averageStepsPerHourField.setData((steps / (time.toFloat())) * 3600000.0);
+				}
 			}
 		}
 	}
@@ -650,4 +695,24 @@ class WalkerView extends Ui.DataField {
 		}
 	}
 
+	function getPropertySafe(key) {
+		if (Application has :Properties) {
+			try {
+				return Application.Properties.getValue(key);
+			} catch (e) {
+				return null;
+			}
+		} else {
+			return Application.getApp().getProperty(key);
+		}
+	}
+
+
+	function setPropertySafe(key, value) {
+		if (Application has :Properties) {
+			Application.Properties.setValue(key, value);
+		} else {
+			Application.getApp().setProperty(key, value);
+		}
+	}
 }
